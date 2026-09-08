@@ -47,11 +47,11 @@ body::before {
   text-shadow:3px 3px 0 #FF572230, 0 8px 24px #FF572218;
   letter-spacing:.1em; margin-bottom:6px;
 }
-.game-sub { font-size:.9rem; color:#B07840; letter-spacing:.05em; margin-bottom:32px; }
+.game-sub { font-size:.9rem; color:#B07840; letter-spacing:.05em; margin-bottom:26px; }
 
-.setting-lbl { font-size:1rem; font-weight:700; color:#888; margin-bottom:12px; }
+.setting-lbl { font-size:1rem; font-weight:700; color:#888; margin-bottom:10px; }
 
-.mode-row { display:flex; gap:10px; margin-bottom:28px; }
+.mode-row { display:flex; gap:10px; margin-bottom:20px; }
 .mode-btn {
   padding:12px 20px; border-radius:100px;
   border:3px solid #E8D5B8; background:white;
@@ -64,7 +64,7 @@ body::before {
 .mode-btn.sel { background:#FF5722; border-color:#C73D0E; color:white; box-shadow:0 4px 0 #C73D0E; }
 .mode-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #C73D0E; }
 
-.len-row { display:flex; gap:10px; margin-bottom:36px; flex-wrap:wrap; justify-content:center; }
+.len-row { display:flex; gap:10px; margin-bottom:28px; flex-wrap:wrap; justify-content:center; }
 .len-btn {
   width:58px; height:58px; border-radius:50%;
   border:3px solid #E8D5B8; background:white;
@@ -147,6 +147,9 @@ body::before {
 }
 .bub-entering { animation:bubIn .4s cubic-bezier(.175,.885,.32,1.275) forwards; }
 @keyframes bubIn { from{opacity:0;transform:scale(0) rotate(-20deg)} to{opacity:1;transform:scale(1) rotate(0)} }
+/* 「とまる」モード：出現もひかえめに */
+.still .bub-entering { animation:bubInStill .28s ease forwards; }
+@keyframes bubInStill { from{opacity:0} to{opacity:1} }
 
 .bub-inner {
   width:100%; height:100%; border-radius:50%;
@@ -209,6 +212,8 @@ body::before {
 .chip b { color:#FF5722; font-size:1.1rem; }
 .chip.warn b { color:#E53E3E; animation:pulse .6s ease-in-out infinite alternate; }
 @keyframes pulse { from{transform:scale(1)} to{transform:scale(1.1)} }
+/* 「とまる」モード：点滅・脈動もとめる */
+.still .chip.warn b { animation:none; }
 
 /* Progress dots for challenge mode */
 .progress-dots { display:flex; gap:8px; margin-top:14px; }
@@ -220,6 +225,7 @@ body::before {
 .pdot.done { background:#6BCB77; border-color:#4AA85A; transform:scale(1.1); }
 .pdot.current { border-color:#FF5722; background:#FFF3E0; animation:dotPulse 1.2s ease-in-out infinite; }
 @keyframes dotPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+.still .pdot.current { animation:none; }
 
 .s-ring {
   position:absolute; inset:0; border-radius:50%;
@@ -265,7 +271,12 @@ body::before {
   .answer-row { margin-bottom:10px; min-height:50px; gap:6px; }
   .info-bar { margin-top:8px; }
   .chip { padding:7px 14px; font-size:.82rem; }
-  .game-sub { margin-bottom:20px; }
+  .game-sub { margin-bottom:14px; }
+  .setting-lbl { font-size:.92rem; margin-bottom:7px; }
+  .mode-row { margin-bottom:14px; }
+  .len-row { margin-bottom:20px; }
+  .mode-btn { padding:10px 16px; font-size:.88rem; }
+  .len-btn { width:52px; height:52px; font-size:1.3rem; }
 }
 
 @media (orientation:landscape) and (max-height:500px) {
@@ -279,8 +290,15 @@ body::before {
   .info-bar { margin-top:4px; }
   .chip { padding:5px 10px; font-size:.78rem; }
   .game-title { font-size:1.8rem; }
-  .game-sub { margin-bottom:16px; }
+  .game-sub { margin-bottom:10px; }
   .screen { padding:12px 16px; }
+  #settings-screen { justify-content:flex-start; overflow-y:auto; }
+  .setting-lbl { margin-bottom:5px; }
+  .mode-row { margin-bottom:10px; }
+  .len-row { margin-bottom:14px; }
+  .mode-btn { padding:8px 14px; font-size:.82rem; }
+  .len-btn { width:46px; height:46px; font-size:1.15rem; }
+  .btn-main { padding:12px 44px; font-size:1.15rem; }
 }
 
 @media (min-width:768px) and (min-height:800px) {
@@ -302,9 +320,15 @@ body::before {
     <div class="game-sub">ただしいじゅんばんに ならべよう！</div>
 
     <div class="setting-lbl">モードをえらんでね</div>
-    <div class="mode-row">
+    <div class="mode-row" id="mode-row">
       <button class="mode-btn sel" data-m="time"><span class="mode-icon">⏱</span>１ぷん</button>
       <button class="mode-btn" data-m="challenge"><span class="mode-icon">⭐</span>５もん</button>
+    </div>
+
+    <div class="setting-lbl">もじのうごき</div>
+    <div class="mode-row" id="motion-row">
+      <button class="mode-btn sel" data-motion="on"><span class="mode-icon">〰️</span>ゆらゆら</button>
+      <button class="mode-btn" data-motion="off"><span class="mode-icon">⏸</span>とまる</button>
     </div>
 
     <div class="setting-lbl">もじのかずをえらんでね</div>
@@ -420,6 +444,7 @@ const BCOLORS = [['#FFEBEE','#D32F2F'],['#FFF3E0','#E65100'],['#FFFDE7','#F57F17
    STATE
    ═══════════════════════════════════════════════════ */
 let gameMode = 'time';       // 'time' | 'challenge'
+let motionOn = true;         // true: ゆらゆら / false: とまる
 const CHALLENGE_TOTAL = 5;
 let challengeQ = 0;          // questions answered in challenge mode
 
@@ -463,11 +488,18 @@ function showScreen(id) {
 /* ═══════════════════════════════════════════════════
    SETTINGS
    ═══════════════════════════════════════════════════ */
-document.querySelectorAll('.mode-btn').forEach(b => {
+document.querySelectorAll('#mode-row .mode-btn').forEach(b => {
   b.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('sel'));
+    document.querySelectorAll('#mode-row .mode-btn').forEach(x => x.classList.remove('sel'));
     b.classList.add('sel');
     gameMode = b.dataset.m;
+  });
+});
+document.querySelectorAll('#motion-row .mode-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#motion-row .mode-btn').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel');
+    setMotion(b.dataset.motion === 'on');
   });
 });
 document.querySelectorAll('.len-btn').forEach(b => {
@@ -477,6 +509,19 @@ document.querySelectorAll('.len-btn').forEach(b => {
     selLen = parseInt(b.dataset.v);
   });
 });
+
+function setMotion(on) {
+  motionOn = on;
+  document.body.classList.toggle('still', !on);
+  document.querySelectorAll('#motion-row .mode-btn').forEach(x => {
+    x.classList.toggle('sel', (x.dataset.motion === 'on') === on);
+  });
+}
+
+/* OSで「視差効果を減らす」がONなら、はじめから「とまる」 */
+try {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion(false);
+} catch(e){}
 
 document.getElementById('start-btn').addEventListener('click', () => {
   score = 0; usedWords = []; challengeQ = 0;
@@ -613,13 +658,14 @@ function loadWord() {
   chars.forEach((ch,i) => {
     const [bg,fg] = BCOLORS[i % BCOLORS.length];
     const baseAngle = (i/n)*Math.PI*2 - Math.PI/2;
-    const radius = cx * (0.28 + Math.random()*0.22);
+    /* 「とまる」モードは半径をそろえ、きれいな円周上に固定配置 */
+    const radius = motionOn ? cx * (0.28 + Math.random()*0.22) : cx * 0.5;
     const x = cx + Math.cos(baseAngle)*radius;
     const y = cx + Math.sin(baseAngle)*radius;
 
     const outer = document.createElement('div');
     outer.className = 'bub-outer bub-entering';
-    outer.style.animationDelay = (i*0.06)+'s';
+    outer.style.animationDelay = (motionOn ? i*0.06 : 0)+'s';
     outer.style.left = x+'px'; outer.style.top = y+'px';
     outer.style.marginLeft = -bubHalf+'px'; outer.style.marginTop = -bubHalf+'px';
     outer.dataset.char = ch; outer.dataset.origLeft = x; outer.dataset.origTop = y;
@@ -635,18 +681,20 @@ function loadWord() {
     circleWrap.appendChild(outer);
     outer.addEventListener('animationend', () => outer.classList.remove('bub-entering'), {once:true});
 
-    const dir = (i%2===0) ? 1 : -1;
-    orbitBubbles.push({
-      el:outer, angle:baseAngle, radius,
-      speed: dir*(0.16+Math.random()*0.16),
-      bobPhase: Math.random()*Math.PI*2,
-      bobAmp: 3+Math.random()*5,
-      bobFreq: 1.0+Math.random()*0.8,
-      hidden: false
-    });
+    if (motionOn) {
+      const dir = (i%2===0) ? 1 : -1;
+      orbitBubbles.push({
+        el:outer, angle:baseAngle, radius,
+        speed: dir*(0.16+Math.random()*0.16),
+        bobPhase: Math.random()*Math.PI*2,
+        bobAmp: 3+Math.random()*5,
+        bobFreq: 1.0+Math.random()*0.8,
+        hidden: false
+      });
+    }
   });
 
-  startOrbit();
+  if (motionOn) startOrbit();
   gameActive = true;
 }
 
@@ -808,8 +856,10 @@ function checkAnswer() {
     circleWrap.appendChild(toast);
     toast.addEventListener('animationend', () => toast.remove());
 
-    answerRow.classList.add('wrong-shake');
-    answerRow.addEventListener('animationend', () => answerRow.classList.remove('wrong-shake'), {once:true});
+    if (motionOn) {
+      answerRow.classList.add('wrong-shake');
+      answerRow.addEventListener('animationend', () => answerRow.classList.remove('wrong-shake'), {once:true});
+    }
 
     setTimeout(() => returnAllBubbles(), 480);
   }
@@ -915,7 +965,7 @@ function showSuccess() {
   ring.className = 'success-ring s-ring';
   circleWrap.appendChild(ring);
   ring.addEventListener('animationend', () => ring.remove());
-  confetti(24);
+  if (motionOn) confetti(24);
 }
 
 function endGame() {
@@ -931,13 +981,13 @@ function endGame() {
     if      (score === 0) { elEmoji.textContent='😅'; elTitle.textContent='ざんねん！'; }
     else if (score < 3)   { elEmoji.textContent='😊'; elTitle.textContent='よくがんばった！'; }
     else if (score < 6)   { elEmoji.textContent='🌟'; elTitle.textContent='すごい！'; }
-    else                  { elEmoji.textContent='🏆'; elTitle.textContent='かんぺき！！'; confetti(60); }
+    else                  { elEmoji.textContent='🏆'; elTitle.textContent='かんぺき！！'; if (motionOn) confetti(60); }
   } else {
     elScore.textContent = CHALLENGE_TOTAL;
     elLabel.textContent = 'もん クリア！';
     elEmoji.textContent = '🎉';
     elTitle.textContent = 'おめでとう！';
-    confetti(60);
+    if (motionOn) confetti(60);
   }
   showScreen('result-screen');
 }
